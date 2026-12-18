@@ -15,7 +15,7 @@ import java.util.Collections;
 import java.util.List;
 
 public class SBOMToolTest {
-    private static final List<String> CURRENT_DEPENDENCIES = List.of(
+    private static final List<String> APPLICATION_FIXTURE_DEPENDENCIES = List.of(
         "pkg:maven/ch.qos.logback/logback-classic@1.6.3?type=jar",
         "pkg:maven/com.fasterxml.jackson.dataformat/jackson-dataformat-yaml@2.22.2?type=jar",
         "pkg:maven/com.fasterxml.jackson.datatype/jackson-datatype-jdk8@2.22.2?type=jar",
@@ -35,7 +35,7 @@ public class SBOMToolTest {
         "pkg:maven/org.jline/jline-terminal@4.4.3?type=jar"
     );
 
-    private static final List<String> CURRENT_LICENSES = List.of(
+    private static final List<String> APPLICATION_FIXTURE_LICENSES = List.of(
         "Apache-2.0",
         "BSD-2-Clause",
         "BSD-3-Clause",
@@ -52,18 +52,12 @@ public class SBOMToolTest {
 
     @BeforeEach
     void initializeContext() {
-        AnalysisContext context = new AnalysisContext(
-                Paths.get("").toAbsolutePath(),
-                Paths.get("").toAbsolutePath(),
-                Collections.emptyMap(),
-                null);
-
-        sbomTool = new SBOMTool(context);
+        sbomTool = toolForProjectRoot(Paths.get("src/test/resources"));
     }
 
     @Test
     void successfullyLoadExistingSBOM() {
-        String result = sbomTool.loadSBOM("target/bom.json");
+        String result = sbomTool.loadSBOM("sbom/application.cdx.json");
 
         Assertions.assertEquals("OK", result);
     }
@@ -93,7 +87,7 @@ public class SBOMToolTest {
 
     @Test
     void correctlyReturnApplicationDependencies() {
-        String result = sbomTool.loadSBOM("target/bom.json");
+        String result = sbomTool.loadSBOM("sbom/application.cdx.json");
 
         Assertions.assertEquals("OK", result);
 
@@ -105,9 +99,9 @@ public class SBOMToolTest {
             .sorted()
             .toList();
 
-            Assertions.assertEquals(CURRENT_DEPENDENCIES, ids);
+            Assertions.assertEquals(APPLICATION_FIXTURE_DEPENDENCIES, ids);
 
-        // This project's own SBOM is written by the CycloneDX Maven plugin, which writes the entry of the root
+        // The fixture is an SBOM written by the CycloneDX Maven plugin, which writes the entry of the root
         // component, so the direct route is the one the read takes and it has no reason to state.
         Assertions.assertEquals(AppDependencyRead.ROUTE_ROOT, read.route());
         Assertions.assertTrue(read.isDirectDependencyList());
@@ -245,7 +239,7 @@ public class SBOMToolTest {
 
     @Test
     void correctlyListDependencyLicenses() {
-        String result = sbomTool.loadSBOM("target/bom.json");
+        String result = sbomTool.loadSBOM("sbom/application.cdx.json");
 
         Assertions.assertEquals("OK", result);
 
@@ -257,6 +251,6 @@ public class SBOMToolTest {
             .sorted()
             .toList();
 
-        Assertions.assertEquals(CURRENT_LICENSES, licenseStrings);
+        Assertions.assertEquals(APPLICATION_FIXTURE_LICENSES, licenseStrings);
     }
 }
