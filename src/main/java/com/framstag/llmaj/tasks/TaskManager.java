@@ -2,6 +2,7 @@ package com.framstag.llmaj.tasks;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.framstag.llmaj.json.ObjectMapperFactory;
+import com.framstag.llmaj.lc4j.ToolFilter;
 import com.networknt.schema.*;
 import com.networknt.schema.Error;
 import com.networknt.schema.dialect.Dialects;
@@ -123,6 +124,41 @@ public class TaskManager {
         }
 
         return !errorsFound;
+    }
+
+    /**
+     * A task's tool whitelist and blacklist patterns are regular expressions the tool filter
+     * compiles when the task runs. An unusable pattern is reported here, naming the task and the
+     * pattern, so the task never runs with a filter that cannot select tools.
+     */
+    private static boolean validateToolFilterPatterns(List<TaskDefinition> tasks) {
+        boolean errorsFound = false;
+
+        for (TaskDefinition task : tasks) {
+            errorsFound |= validateToolFilterPatternsOf(task, "whitelist", task.getToolWhitelist());
+            errorsFound |= validateToolFilterPatternsOf(task, "blacklist", task.getToolBlacklist());
+        }
+
+        return !errorsFound;
+    }
+
+    private static boolean validateToolFilterPatternsOf(TaskDefinition task,
+                                                        String listName,
+                                                        List<String> patterns) {
+        boolean errorsFound = false;
+
+        for (String pattern : patterns) {
+            if (!ToolFilter.isValidPattern(pattern)) {
+                logger.error("Task '{}' has an unusable tool {} pattern '{}': it is not a valid regular expression",
+                        task.getId(),
+                        listName,
+                        pattern);
+
+                errorsFound = true;
+            }
+        }
+
+        return errorsFound;
     }
 
     private static boolean validateExecuteVsActive(List<TaskDefinition> tasks,Set<String> executeOnly) {
@@ -555,6 +591,7 @@ public class TaskManager {
 
         if (!validateRequiredFields(allTasks) ||
             !validateDependsOn(allTasks) ||
+            !validateToolFilterPatterns(allTasks) ||
             !validateExecuteVsActive(allTasks,executeOnly) ||
             !validateNoDependencyCycles(allTasks) ||
             !validateResponseSchema(analyseDirectory,allTasks)) {

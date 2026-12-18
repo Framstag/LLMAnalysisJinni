@@ -204,7 +204,7 @@ Rules:
 - `active` defaults to `true`.
 - `loopOn` is a JSONPath into `analysis.json`.
 - `responseProperty` stores the result.
-- `toolWhitelist` / `toolBlacklist` are regex filters.
+- `toolWhitelist` / `toolBlacklist` are regex filters matched against the whole tool name; an empty whitelist permits every tool, the whitelist keeps and the blacklist carves out of the whitelist, and a pattern that is not a valid regular expression fails task loading.
 
 Validation checks required fields, tag references, dependency cycles, active `executeOnly` targets, and JSON Schema syntax.
 

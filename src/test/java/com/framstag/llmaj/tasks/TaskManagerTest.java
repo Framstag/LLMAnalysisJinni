@@ -571,6 +571,60 @@ class TaskManagerTest {
         assertTrue(reloaded.getTokenUsages().isEmpty());
     }
 
+    @Test
+    void anUnusableToolFilterPatternStopsTheTaskDefinitions() throws Exception {
+        Path tasksFile = tempDir.resolve("tasks.yaml");
+        Files.writeString(tasksFile, """
+                ---
+                id: TaskA
+                name: Task A
+                systemPrompt: prompts/system.md
+                responseFormat: results/Response.json
+                responseProperty: result
+                active: true
+                tags:
+                  - tag_a
+                toolWhitelist:
+                  - filesystem_(
+                """);
+
+        writeSharedTaskFiles();
+
+        Path workspace = tempDir.resolve("invalid-pattern-workspace");
+        Files.createDirectories(workspace);
+
+        assertNull(TaskManager.initializeTasks(tempDir, workspace, Set.of()),
+                "a task whose whitelist pattern is not a valid regular expression must not load");
+    }
+
+    @Test
+    void aUsableToolFilterPatternLoads() throws Exception {
+        Path tasksFile = tempDir.resolve("tasks.yaml");
+        Files.writeString(tasksFile, """
+                ---
+                id: TaskA
+                name: Task A
+                systemPrompt: prompts/system.md
+                responseFormat: results/Response.json
+                responseProperty: result
+                active: true
+                tags:
+                  - tag_a
+                toolWhitelist:
+                  - filesystem_.*
+                toolBlacklist:
+                  - filesystem_delete_.*
+                """);
+
+        writeSharedTaskFiles();
+
+        Path workspace = tempDir.resolve("valid-pattern-workspace");
+        Files.createDirectories(workspace);
+
+        assertNotNull(TaskManager.initializeTasks(tempDir, workspace, Set.of()),
+                "a task with valid whitelist and blacklist patterns must load");
+    }
+
     private TaskDefinition taskById(TaskManager taskManager, String taskId) {
         return taskManager.getAllTasks().stream()
                 .filter(task -> task.getId().equals(taskId))
