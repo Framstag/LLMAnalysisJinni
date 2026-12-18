@@ -26,7 +26,8 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * We are using our own repository root for tests
+ * The tests run against an isolated project tree in a temporary directory, not against the repository
+ * itself, so that files added or renamed in the project do not break them.
  */
 public class FileToolTest {
 
@@ -34,23 +35,40 @@ public class FileToolTest {
     private FilesystemTool filesystemTool;
     private FileIOTool fileIOTool;
 
+    @TempDir
+    Path projectRoot;
+
     @BeforeEach
-    void initializeContext() {
-        context = new AnalysisContext(
-                Paths.get("").toAbsolutePath(),
-                Paths.get("").toAbsolutePath(),
-                Collections.emptyMap(),
-                null);
+    void initializeContext() throws IOException {
+        writeFile("pom.xml", "<project/>\n");
+        writeFile("README.md", "# fixture\n");
+        writeFile("src/main/java/com/framstag/llmaj/Main.java", "class Main {}\n");
+        writeFile("src/main/java/com/framstag/llmaj/AnalysisContext.java", "class AnalysisContext {}\n");
+        writeFile("src/main/java/com/framstag/llmaj/nested/Nested.java", "class Nested {}\n");
+        writeFile("src/main/resources/logback.xml", "<configuration/>\n");
+        writeFile("src/test/java/com/framstag/llmaj/SiblingTest.java", "class SiblingTest {}\n");
+        writeFile("src/test/java/com/framstag/llmaj/example/SampleTest.java", "class SampleTest {}\n");
+
+        context = new AnalysisContext(projectRoot, projectRoot, Collections.emptyMap(), null);
 
         filesystemTool = new FilesystemTool(context);
         fileIOTool = new FileIOTool(context);
+    }
+
+    private void writeFile(String relativePath, String content) throws IOException {
+        Path file = projectRoot.resolve(relativePath);
+        Files.createDirectories(file.getParent());
+        Files.writeString(file, content);
     }
 
     @Test
     void GetAllFilesInDirWithoutSubdir() throws IOException {
         List<String> result = filesystemTool.getAllFilesInDir("src/main/java/com/framstag/llmaj");
 
-        assertEquals(2, result.size());
+        assertEquals(List.of(
+                "src/main/java/com/framstag/llmaj/AnalysisContext.java",
+                "src/main/java/com/framstag/llmaj/Main.java"), result.stream().sorted().toList(),
+                "the scan must report the files of the directory and not descend into its subdirectory");
     }
 
     @Test
@@ -58,28 +76,8 @@ public class FileToolTest {
         List<FilesInDirectory> result = filesystemTool.getAllFilesInDirRecursively("src/test/java/com/framstag/llmaj");
 
         assertEquals(List.of(
-                new FilesInDirectory("src/test/java/com/framstag/llmaj/ci", List.of("ContinuousIntegrationGateTest.java")),
-                new FilesInDirectory("src/test/java/com/framstag/llmaj/cli", List.of("AnalyseCmdLoopTaskTest.java", "AnalyseCmdOptionParsingTest.java", "AnalyseCmdRetryTest.java", "AnalyseCmdStreamingProviderTest.java", "AnalyseCmdTokenUsageTest.java", "DocumentCmdTest.java", "StateTokensCmdTest.java")),
-                new FilesInDirectory("src/test/java/com/framstag/llmaj/config", List.of("ConfigAnalysisReportBudgetsTest.java", "ConfigMaxToolRoundTripsTest.java", "ConfigOverridesTest.java", "ConfigRetriesTest.java", "ConfigStorerTest.java", "ConfigUseStreamingTest.java")),
-                new FilesInDirectory("src/test/java/com/framstag/llmaj/display", List.of("AnsiTest.java", "DisplayDecisionTest.java", "DisplayManagerTest.java", "LoopWorkerRowTest.java", "ProgressDisplayTest.java", "SimpleOutputTest.java", "TaskRowTest.java", "TokenUsageTrackerTest.java")),
-
-                new FilesInDirectory("src/test/java/com/framstag/llmaj/documentation", List.of("AnalysisReferenceTest.java", "DocumentationTemplateTest.java", "IntraModuleDocumentationTemplateTest.java")),
-                new FilesInDirectory("src/test/java/com/framstag/llmaj/json", List.of("JsonHelperSchemaDescriptionTest.java", "JsonHelperTest.java", "ResponsePayloadParserTest.java")),
-                new FilesInDirectory("src/test/java/com/framstag/llmaj/lc4j", List.of("ChatExecutionLoggingTest.java", "ChatExecutorOutcomeTest.java", "ChatExecutorToolErrorTest.java", "ChatExecutorToolRoundBoundTest.java", "ChatModelFactoryTest.java", "ModelCallFailureTest.java", "SchemaViolationReportTest.java", "StreamingChatModelAdapterTest.java", "TaskChatMemoryTest.java", "TaskStepFailureTest.java", "TaskStepOutcomeTest.java", "TaskStepRetrierTest.java", "ToolArgumentsErrorHandlerTest.java")),
-                new FilesInDirectory("src/test/java/com/framstag/llmaj/logging", List.of("EngineLogRoutingTest.java")),
-                new FilesInDirectory("src/test/java/com/framstag/llmaj/smoke", List.of("JarSmokeIT.java", "JarSmokeProbe.java")),
-                new FilesInDirectory("src/test/java/com/framstag/llmaj/state", List.of("StateManagerLoopCursorTest.java")),
-                new FilesInDirectory("src/test/java/com/framstag/llmaj/tasks", List.of("AnalysisResponseSchemaTest.java", "HotspotEvaluationAnalysisTest.java", "ModernisationAnchorAnalysisTest.java", "ModernisationStrategyAnalysisTest.java", "ModernisationStrategySchemaTest.java", "SoftwareArchitectureTaskConfigTest.java", "StepTokenUsageTest.java", "TaskDefinitionTest.java", "TaskManagerTest.java", "TechnologyEvidenceAnalysisTest.java")),
-                new FilesInDirectory("src/test/java/com/framstag/llmaj/tools", List.of("ToolServiceFactoryTest.java")),
-                new FilesInDirectory("src/test/java/com/framstag/llmaj/tools/common", List.of("CsvReportWriterTest.java")),
-                new FilesInDirectory("src/test/java/com/framstag/llmaj/tools/file", List.of("FileIOToolTest.java")),
-                new FilesInDirectory("src/test/java/com/framstag/llmaj/tools/filesystem", List.of("FileToolTest.java", "MatchingFilesInDirToolTest.java")),
-                new FilesInDirectory("src/test/java/com/framstag/llmaj/tools/history", List.of("HistoryReportsTest.java", "HistoryToolTest.java", "ModuleHistoryAggregationTest.java")),
-                new FilesInDirectory("src/test/java/com/framstag/llmaj/tools/java", List.of("AnchorCandidateToolTest.java", "ClassDependencyGraphToolTest.java", "ClassFileParserReferenceTest.java", "ContextMapToolTest.java", "DependencyDiagramStatePersistenceTest.java", "DependencyDiagramToolTest.java", "DomainVocabularyToolTest.java", "DomainVocabularyWorkspaceTest.java", "EntryPointToolTest.java", "ExistingMetricReportCompatibilityTest.java", "GodClassRankingToolTest.java", "HotspotToolTest.java", "JavaToolImportTechnologyEvidenceTest.java", "JavaToolTest.java", "RawModuleReportFormatTest.java", "RegenerateWorkspaceReportsTest.java", "SeamToolTest.java", "SplitCandidateToolTest.java", "TypeSolverCommentAttributionTest.java")),
-                new FilesInDirectory("src/test/java/com/framstag/llmaj/tools/java/graph", List.of("MaximumSpanningForestTest.java", "MinimumCutTest.java", "PercentilesTest.java", "RealModuleDiagramTest.java", "SeparationLadderTest.java")),
-                new FilesInDirectory("src/test/java/com/framstag/llmaj/tools/java/language", List.of("DomainLexiconTest.java", "IdentifierTokenizerTest.java", "ModuleVocabularyTest.java", "NamingCohesionTest.java", "ProseTextTest.java", "ShippedDomainLexiconTest.java", "TextAlignmentTest.java", "VocabularySharesTest.java", "VocabularyTestData.java")),
-                new FilesInDirectory("src/test/java/com/framstag/llmaj/tools/java/language/overview", List.of("ContextMapReportsTest.java", "LexicalOverlapTest.java", "OverviewTestData.java", "ProjectVocabularyTest.java", "QuadrantRowTest.java", "TermIntrusionTest.java")),
-                new FilesInDirectory("src/test/java/com/framstag/llmaj/tools/sbom", List.of("SBOMToolTest.java"))),
+                new FilesInDirectory("src/test/java/com/framstag/llmaj", List.of("SiblingTest.java")),
+                new FilesInDirectory("src/test/java/com/framstag/llmaj/example", List.of("SampleTest.java"))),
                 result.stream()
                         .sorted(Comparator.comparing(FilesInDirectory::directory))
                         .map(entry -> new FilesInDirectory(entry.directory(),
@@ -139,7 +137,7 @@ public class FileToolTest {
     void readExistingFile() throws IOException {
         String fileContent = fileIOTool.readFile("pom.xml");
 
-        assertFalse(fileContent.isEmpty());
+        assertEquals("<project/>\n", fileContent);
     }
 
     @Test
@@ -277,7 +275,7 @@ public class FileToolTest {
     void theFileCountVisitorContinuesWhenAFileCannotBeVisited() {
         Map<DirectoryAndWildcard,Integer> counts = new HashMap<>();
         FileCountPerFileTypeAndDirectoryVisitor visitor =
-                new FileCountPerFileTypeAndDirectoryVisitor(Paths.get("").toAbsolutePath(), List.of("*.java"), counts);
+                new FileCountPerFileTypeAndDirectoryVisitor(projectRoot, List.of("*.java"), counts);
 
         FileVisitResult result = visitor.visitFileFailed(Paths.get("vanished.java"), new NoSuchFileException("vanished.java"));
 
