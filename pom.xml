@@ -231,9 +231,6 @@
                 <version>2.9.3</version>
                 <executions>
                     <execution>
-                        <!-- Generated before the test phase: the SBOM tests parse target/bom.json,
-                             so generating it in 'package' made 'mvn clean package' fail. -->
-                        <phase>process-classes</phase>
                         <goals>
                             <goal>makeAggregateBom</goal>
                         </goals>

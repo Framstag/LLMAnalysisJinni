@@ -38,7 +38,7 @@ For coding agents and developer conventions, see `AGENTS.md` and the files in `g
 
 ## Build
 
-For simpler test setup we use the repository itself for testing: some tests parse the aggregate SBOM that the build generates under `target`. That SBOM is created in the `process-classes` phase, before the tests run, so a single command is enough on a clean checkout:
+The SBOM unit tests parse a checked-in copy of an application SBOM under `src/test/resources/sbom`, so they do not depend on the build generating the project SBOM first. The build still generates the aggregate SBOM under `target` in the `package` phase for the packaged-artefact verification, so a single command is enough on a clean checkout:
 
 ```
 mvn clean package
