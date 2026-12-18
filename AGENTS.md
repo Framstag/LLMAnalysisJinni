@@ -237,6 +237,7 @@ Runtime:
 - retriable model errors (timeout, rate limit, server error) are attempted again; non-retriable ones (authentication, unknown model, invalid request) and IO failures fail the step immediately
 - a tool error does not fail the step: arguments the framework cannot prepare, and a tool that raises, are returned to the model as the tool result, so it can correct the call and continue
 - a tool name that does not exist is answered with the tool result naming the requested name and the tools that are available, instead of ending the attempt
+- a tool the task's whitelist and blacklist do not permit is refused the same way and is not executed, even when the tool service registers it; the refusal names the requested tool and the permitted tools
 - the tool-call rounds a model may use within one attempt are bounded by `maxToolRoundTrips` (workspace config, default 10, minimum 1); the round beyond the bound is not executed, the attempt is rejected with a reason naming the bound, and the step's attempt budget decides what follows
 
 Do not assume invalid JSON aborts a run. It is reported as a rejected attempt and retried.

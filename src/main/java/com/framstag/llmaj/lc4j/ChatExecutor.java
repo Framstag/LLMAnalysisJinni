@@ -32,10 +32,12 @@ import com.networknt.schema.*;
 import com.networknt.schema.dialect.Dialects;
 import com.networknt.schema.serialization.DefaultNodeReader;
 import java.io.IOException;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Executor;
@@ -54,15 +56,19 @@ public class ChatExecutor {
 
     /**
      * What one attempt needs from the tool service: how tools run, how a tool error is answered,
-     * how many tool rounds the model may use, and which tool names exist. It is read once per
-     * attempt, so the value the workspace configuration asks for is the value the engine enforces.
+     * how many tool rounds the model may use, which tool names exist, and which of them the task
+     * permits. It is read once per attempt, so the value the workspace configuration asks for is
+     * the value the engine enforces and the tools a step may execute are exactly the tools its
+     * requests advertise.
      */
     private record ToolPolicy(Executor executor,
                               ToolArgumentsErrorHandler argumentsErrorHandler,
                               ToolExecutionErrorHandler executionErrorHandler,
                               int maxToolRoundTrips,
                               List<String> availableToolNames,
-                              List<ToolSpecification> toolSpecifications) {
+                              List<ToolSpecification> toolSpecifications,
+                              Map<String, ToolExecutor> permittedExecutors,
+                              Set<String> registeredToolNames) {
     }
 
     private final ChatLogger chatLogger;
@@ -84,28 +90,67 @@ public class ChatExecutor {
                 .sorted()
                 .toList();
 
+        // The executable tools of a step are the advertised ones: the shared tool service knows
+        // every registered tool, but the attempt may run only what the task filter permits.
+        Map<String, ToolExecutor> allExecutors = toolService.toolExecutors();
+        Map<String, ToolExecutor> permittedExecutors = new LinkedHashMap<>();
+
+        for (ToolSpecification specification : toolSpecifications) {
+            ToolExecutor executor = allExecutors.get(specification.name());
+            if (executor != null) {
+                permittedExecutors.put(specification.name(), executor);
+            }
+        }
+
         return new ToolPolicy(toolService.effectiveToolExecutor(),
                 toolService.argumentsErrorHandler(),
                 toolService.executionErrorHandler(),
                 toolService.maxToolCallingRoundTrips(),
                 availableToolNames,
-                toolSpecifications);
+                toolSpecifications,
+                permittedExecutors,
+                new HashSet<>(allExecutors.keySet()));
     }
 
     private ToolExecutionResult answerUnknownToolName(ToolExecutionRequest toolRequest, ToolPolicy policy) {
+        return answerUnavailableToolName(toolRequest, policy, false);
+    }
+
+    private ToolExecutionResult answerUnpermittedToolName(ToolExecutionRequest toolRequest, ToolPolicy policy) {
+        return answerUnavailableToolName(toolRequest, policy, true);
+    }
+
+    /**
+     * Answers a call the attempt cannot carry out, either because no registered tool has the name
+     * or because the task's whitelist does not permit the tool. The model is told what it asked for
+     * and what it may ask for instead, and the step continues, so the mistake is correctable.
+     */
+    private ToolExecutionResult answerUnavailableToolName(ToolExecutionRequest toolRequest,
+                                                         ToolPolicy policy,
+                                                         boolean notPermitted) {
         String toolNames = policy.availableToolNames().isEmpty()
                 ? "there are no tools available for this task"
                 : "the tools that exist are: " + String.join(", ",
                         policy.availableToolNames().subList(0,
                                 Math.min(MAX_TOOL_NAMES_IN_ANSWER, policy.availableToolNames().size())));
 
-        // The model is told what it asked for and what it may ask for instead. The step continues,
-        // so a hallucinated name is a correctable mistake rather than the end of the attempt.
-        String message = "There is no tool named '" + toolRequest.name() + "'; " + toolNames
-                + ". Call one of those tools, or answer with the requested JSON object.";
+        String message;
 
-        logger.warn("The model asked for the unknown tool '{}'; the available tools were returned to it",
-                toolRequest.name());
+        if (notPermitted) {
+            message = "The tool '" + toolRequest.name() + "' is not permitted for this task; " + toolNames
+                    + ". Call one of those tools, or answer with the requested JSON object.";
+
+            logger.warn("The model asked for the tool '{}', which the task whitelist does not permit; "
+                            + "the permitted tools were returned to it",
+                    toolRequest.name());
+        }
+        else {
+            message = "There is no tool named '" + toolRequest.name() + "'; " + toolNames
+                    + ". Call one of those tools, or answer with the requested JSON object.";
+
+            logger.warn("The model asked for the unknown tool '{}'; the available tools were returned to it",
+                    toolRequest.name());
+        }
 
         return ToolExecutionResult.builder().resultText(message).build();
     }
@@ -124,13 +169,21 @@ public class ChatExecutor {
         return toolName;
     }
 
-    private Map<ToolExecutionRequest, ToolExecutionResult> executeConcurrently(List<ToolExecutionRequest> toolRequests, Map<String, ToolExecutor> toolExecutors, InvocationContext invocationContext, ToolPolicy policy) {
+    private Map<ToolExecutionRequest, ToolExecutionResult> executeConcurrently(List<ToolExecutionRequest> toolRequests, InvocationContext invocationContext, ToolPolicy policy) {
         Map<ToolExecutionRequest, CompletableFuture<ToolExecutionResult>> futures = new LinkedHashMap<>();
 
         for(ToolExecutionRequest toolRequest : toolRequests) {
             CompletableFuture<ToolExecutionResult> future = CompletableFuture.supplyAsync(() -> {
-                ToolExecutor toolExecutor = toolExecutors.get(cleanupToolName(toolRequest.name()));
+                String toolName = cleanupToolName(toolRequest.name());
+                ToolExecutor toolExecutor = policy.permittedExecutors().get(toolName);
+
                 if (toolExecutor == null) {
+                    // A registered tool the task does not permit is refused, not executed; a name no
+                    // registered tool provides is answered as unknown. The two reports differ.
+                    if (policy.registeredToolNames().contains(toolName)) {
+                        return answerUnpermittedToolName(toolRequest, policy);
+                    }
+
                     return answerUnknownToolName(toolRequest, policy);
                 }
                 else {
@@ -397,7 +450,6 @@ public class ChatExecutor {
             }
 
             Map<ToolExecutionRequest, ToolExecutionResult> toolResults = executeConcurrently(chatResponse.aiMessage().toolExecutionRequests(),
-                    executionContext.getToolService().toolExecutors(),
                     invocationContext,
                     toolPolicy);
 
