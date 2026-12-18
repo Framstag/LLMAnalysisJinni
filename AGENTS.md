@@ -231,7 +231,7 @@ Runtime:
 - Ollama can use native JSON when `-j=true`
 - OpenAI uses tool calls first, then final JSON-only call
 - JSON is extracted, parsed with Jackson, then schema-validated
-- a rejected response (no response text, no JSON payload, unparseable payload, schema violation) is attempted again, up to the `retries` attempt budget of the workspace config (default 3, `1` disables)
+- a rejected response (no response text, no JSON payload, unparseable payload, schema violation, repeated tool call in sequence) is attempted again, up to the `retries` attempt budget of the workspace config (default 3, `1` disables)
 - every attempt is a fresh conversation; from the second attempt on the user message carries a repair hint naming the reason and the schema violations
 - only a conformant response is stored; a step whose attempts are all rejected is marked failed and writes no response property
 - retriable model errors (timeout, rate limit, server error) are attempted again; non-retriable ones (authentication, unknown model, invalid request) and IO failures fail the step immediately
@@ -239,6 +239,7 @@ Runtime:
 - a tool name that does not exist is answered with the tool result naming the requested name and the tools that are available, instead of ending the attempt
 - a tool the task's whitelist and blacklist do not permit is refused the same way and is not executed, even when the tool service registers it; the refusal names the requested tool and the permitted tools
 - the tool-call rounds a model may use within one attempt are bounded by `maxToolRoundTrips` (workspace config, default 10, minimum 1); the round beyond the bound is not executed, the attempt is rejected with a reason naming the bound, and the step's attempt budget decides what follows
+- a tool call repeated directly in sequence (same tool name and canonically equal arguments as in the directly preceding tool round, or twice in the same round) is not executed: the attempt is rejected with `repeated tool call in sequence`, retried in a fresh conversation, and the repair hint names the repeated call and tells the model not to repeat it. A call repeated after other tool calls in between is executed, its tool result carries a warning that the call was made earlier and the result is unchanged, and the engine logs a warning naming the tool. No configuration option controls this rule
 
 Do not assume invalid JSON aborts a run. It is reported as a rejected attempt and retried.
 

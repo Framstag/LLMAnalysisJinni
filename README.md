@@ -133,7 +133,10 @@ A step that is rejected is reported with the reason it was rejected. The reasons
 | `the located JSON payload does not parse` | A payload was found, but it is not valid JSON. |
 | `schema violation` | The payload parses, but it does not conform to the declared response schema. |
 | `tool round bound exceeded` | The model asked for more tool rounds than one attempt may use. The reason names the tools it asked for. |
+| `repeated tool call in sequence` | The model asked for the same tool with the same arguments as in the directly preceding tool round. The repeated call was not executed; the attempt is retried in a fresh conversation and the repair hint tells the model not to repeat the call. |
 | `retriable model error` | The model call failed with an error another attempt may get past. |
+
+The tool loop blocks a call the model repeats directly in sequence, because the tools are deterministic within a run and the same call cannot produce a new result. A call repeated after other tool calls in between is executed as usual, since other tools may have changed the state it reads; its tool result carries a warning that the call was made earlier and the result is unchanged, and the engine logs a warning naming the tool. Alternating calls are therefore never blocked and stay bounded by `maxToolRoundTrips`.
 
 The chat log of a step (`logs/<taskId>[_<loopIndex>][.attempt<N>].log`) holds the whole conversation of the attempt, including the reasoning of the model, so a failed step can be read.
 
