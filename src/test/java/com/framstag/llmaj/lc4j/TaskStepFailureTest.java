@@ -138,4 +138,34 @@ public class TaskStepFailureTest {
         assertTrue(hint.contains("more than 10 tool rounds"),
                 "the next attempt must be told the bound, got: " + hint);
     }
+
+    @Test
+    void repeatedToolCallRejectionNamesTheCallAndTellsTheModelNotToRepeat() {
+        TaskStepFailure failure = TaskStepFailure.of(StepFailureReason.REPEATED_TOOL_CALL,
+                "the model repeated the tool call 'lookup' with the same arguments in two consecutive tool rounds");
+
+        String display = failure.displayMessage();
+        String hint = failure.repairHint();
+
+        assertTrue(display.contains("repeated tool call in sequence"),
+                "the display must name the reason, got: " + display);
+        assertTrue(display.contains("lookup"),
+                "the display must name the repeated tool, got: " + display);
+        assertTrue(hint.contains("repeated tool call in sequence"),
+                "the next attempt must be told the reason, got: " + hint);
+        assertTrue(hint.contains("Do not repeat that tool call"),
+                "the next attempt must be told not to repeat the call, got: " + hint);
+        assertTrue(hint.contains("already obtained"),
+                "the next attempt must be told to use the results it has, got: " + hint);
+    }
+
+    @Test
+    void repeatedToolCallRepairHintIsBounded() {
+        TaskStepFailure failure = TaskStepFailure.of(StepFailureReason.REPEATED_TOOL_CALL,
+                "the model repeated the tool call 'lookup' (arguments: " + "x".repeat(500) + ")");
+
+        assertTrue(failure.repairHint().length() <= TaskStepFailure.MAX_HINT_LENGTH,
+                "a repeated-call hint is injected into a prompt and must stay bounded, was "
+                        + failure.repairHint().length());
+    }
 }

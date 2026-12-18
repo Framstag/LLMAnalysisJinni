@@ -93,6 +93,11 @@ public record TaskStepFailure(StepFailureReason reason,
             hint.append("The rejected answer began with: ").append(excerpt).append('\n');
         }
 
+        if (reason == StepFailureReason.REPEATED_TOOL_CALL) {
+            hint.append("Do not repeat that tool call: its result is already known. ")
+                    .append("Use the results you already obtained, or ask for different information.\n");
+        }
+
         hint.append("Answer again with a single JSON object that matches the JSON schema above.");
 
         return truncate(hint.toString(), MAX_HINT_LENGTH);

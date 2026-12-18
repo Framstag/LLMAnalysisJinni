@@ -21,7 +21,9 @@ public enum StepFailureReason {
     /** The model call failed with an error another attempt may get past. */
     RETRIABLE_MODEL_ERROR("retriable model error"),
     /** The attempt reached the bound on tool-call rounds without an acceptable answer. */
-    TOOL_ROUND_TRIPS_EXCEEDED("tool round bound exceeded");
+    TOOL_ROUND_TRIPS_EXCEEDED("tool round bound exceeded"),
+    /** The model requested the same tool call in two consecutive tool rounds. */
+    REPEATED_TOOL_CALL("repeated tool call in sequence");
 
     private final String label;
 

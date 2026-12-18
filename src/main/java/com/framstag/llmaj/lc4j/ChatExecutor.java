@@ -32,6 +32,7 @@ import com.networknt.schema.*;
 import com.networknt.schema.dialect.Dialects;
 import com.networknt.schema.serialization.DefaultNodeReader;
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -52,6 +53,15 @@ public class ChatExecutor {
      * short message even when a configuration registers many tools.
      */
     private static final int MAX_TOOL_NAMES_IN_ANSWER = 20;
+
+    /**
+     * The prefix a tool result carries when the model repeats a call that ran earlier in the same
+     * attempt with other calls in between. The result itself is unchanged, so the model can still
+     * use it, and the warning tells it not to expect anything new from repeating the call.
+     */
+    private static final String REPEATED_AFTER_OTHER_CALLS_WARNING =
+            "WARNING: this exact tool call was made earlier in this attempt and the result is unchanged. "
+                    + "Do not repeat it unless other tools change the state it reads.\n\n";
 
 
     /**
@@ -406,6 +416,12 @@ public class ChatExecutor {
         // same thing over and over is recognisable as such in the report.
         Map<String, Integer> requestedTools = new LinkedHashMap<>();
 
+        // The fingerprints of the tool calls of earlier rounds, so that a call repeated directly in
+        // sequence is blocked while a call repeated after other calls only warns. The sets belong to
+        // this attempt: a further attempt starts a fresh conversation.
+        Set<String> previousRoundFingerprints = Set.of();
+        Set<String> seenFingerprints = new HashSet<>();
+
         while (chatResponse.aiMessage().hasToolExecutionRequests()) {
             chatMemory.add(chatResponse.aiMessage());
 
@@ -434,6 +450,53 @@ public class ChatExecutor {
 
             toolRounds++;
 
+            // A call the model repeats directly in sequence cannot produce a new result: the tools
+            // are deterministic within a run and external state changes only through other calls.
+            // The round is not executed and the attempt is rejected, so the attempt budget decides
+            // what follows in a fresh conversation. A repeat inside the same round has no call in
+            // between either, so it is blocked the same way.
+            List<String> roundFingerprints = new ArrayList<>();
+            Set<String> roundSeen = new HashSet<>();
+            ToolExecutionRequest repeatedRequest = null;
+
+            for (var toolRequest : chatResponse.aiMessage().toolExecutionRequests()) {
+                String fingerprint = ToolCallFingerprint.of(toolRequest, executionContext.getMapper());
+
+                if (!roundSeen.add(fingerprint) || previousRoundFingerprints.contains(fingerprint)) {
+                    repeatedRequest = toolRequest;
+                    break;
+                }
+
+                roundFingerprints.add(fingerprint);
+            }
+
+            if (repeatedRequest != null) {
+                String message = "the model repeated the tool call '" + repeatedRequest.name()
+                        + "' with the same arguments without another tool call in between"
+                        + " (arguments: " + ToolCallFingerprint.argumentExcerpt(repeatedRequest) + ")";
+
+                logger.warn("Task '{}'{} repeated the tool call '{}' with the same arguments in sequence "
+                                + "and was rejected",
+                        taskId, loopIndex, repeatedRequest.name());
+
+                writeChatLog(executionContext, chatMemory, aggregateTokenUsage);
+
+                return TaskStepOutcome.rejected(
+                        TaskStepFailure.of(StepFailureReason.REPEATED_TOOL_CALL, message),
+                        StepTokenUsage.from(aggregateTokenUsage));
+            }
+
+            // A call that ran earlier in this attempt with other calls in between stays allowed, in
+            // case other tools changed the state it reads. Its result carries a warning so the model
+            // sees that repeating it will not bring anything new.
+            Set<String> repeatedAfterOtherCalls = new HashSet<>();
+
+            for (String fingerprint : roundFingerprints) {
+                if (seenFingerprints.contains(fingerprint)) {
+                    repeatedAfterOtherCalls.add(fingerprint);
+                }
+            }
+
             // Log tool calls BEFORE execution so tool's own logs come after
             if (config.isExecutionTrace()) {
                 var am = chatResponse.aiMessage();
@@ -457,6 +520,24 @@ public class ChatExecutor {
             for (Map.Entry<ToolExecutionRequest, ToolExecutionResult> entry : toolResults.entrySet()) {
                 ToolExecutionRequest toolRequest = entry.getKey();
                 ToolExecutionResult toolResult = entry.getValue();
+
+                if (repeatedAfterOtherCalls.contains(
+                        ToolCallFingerprint.of(toolRequest, executionContext.getMapper()))) {
+                    logger.warn("Task '{}'{} repeated the tool call '{}' after other calls; "
+                                    + "the result was returned with a warning",
+                            taskId, loopIndex, toolRequest.name());
+
+                    ToolExecutionResult.Builder warnedResult = ToolExecutionResult.builder()
+                            .isError(toolResult.isError())
+                            .resultText(REPEATED_AFTER_OTHER_CALLS_WARNING + toolResult.resultText());
+
+                    if (toolResult.attributes() != null) {
+                        warnedResult.attributes(toolResult.attributes());
+                    }
+
+                    toolResult = warnedResult.build();
+                }
+
                 ToolExecutionResultMessage resultMessage = ToolExecutionResultMessage.from(toolRequest, toolResult.resultText());
 
                 chatMemory.add(resultMessage);
@@ -474,6 +555,9 @@ public class ChatExecutor {
                 }
                 callback.onToolResult(taskId, loopIndex, toolRequest.name());
             }
+
+            seenFingerprints.addAll(roundFingerprints);
+            previousRoundFingerprints = new HashSet<>(roundFingerprints);
 
             // Advance ChatLogger past messages already logged inline
             chatLogger.advanceShownIndexTo(chatMemory.messages().size());
