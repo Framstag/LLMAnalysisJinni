@@ -61,7 +61,8 @@ public class ChatExecutor {
                               ToolArgumentsErrorHandler argumentsErrorHandler,
                               ToolExecutionErrorHandler executionErrorHandler,
                               int maxToolRoundTrips,
-                              List<String> availableToolNames) {
+                              List<String> availableToolNames,
+                              List<ToolSpecification> toolSpecifications) {
     }
 
     private final ChatLogger chatLogger;
@@ -73,9 +74,12 @@ public class ChatExecutor {
     private static ToolPolicy createToolPolicy(ChatExecutionContext executionContext) {
         ToolService toolService = executionContext.getToolService();
 
-        List<String> availableToolNames = executionContext.getToolFilter()
-                .filter(toolService.toolSpecifications())
-                .stream()
+        // The filter is read once per attempt, so the tool specifications the requests advertise
+        // and the tool names the unknown-tool answer offers cannot disagree.
+        List<ToolSpecification> toolSpecifications = executionContext.getToolFilter()
+                .filter(toolService.toolSpecifications());
+
+        List<String> availableToolNames = toolSpecifications.stream()
                 .map(ToolSpecification::name)
                 .sorted()
                 .toList();
@@ -84,7 +88,8 @@ public class ChatExecutor {
                 toolService.argumentsErrorHandler(),
                 toolService.executionErrorHandler(),
                 toolService.maxToolCallingRoundTrips(),
-                availableToolNames);
+                availableToolNames,
+                toolSpecifications);
     }
 
     private ToolExecutionResult answerUnknownToolName(ToolExecutionRequest toolRequest, ToolPolicy policy) {
@@ -179,6 +184,7 @@ public class ChatExecutor {
 
     private ChatRequestParameters createInitialChatRequestParameters(Config config,
                                                                      ChatExecutionContext executionContext,
+                                                                     List<ToolSpecification> toolSpecifications,
                                                                      String rawResponseSchema,
                                                                      JsonNode responseSchema) {
         if (config.getModelProvider() == ModelProvider.OLLAMA) {
@@ -190,7 +196,7 @@ public class ChatExecutor {
                         .topP(0.9)
                         .maxOutputTokens(config.getMaximumTokens())
                         .toolChoice(ToolChoice.AUTO)
-                        .toolSpecifications(executionContext.getToolFilter().filter(executionContext.getToolService().toolSpecifications()))
+                        .toolSpecifications(toolSpecifications)
                         .responseFormat(JsonSchema.builder()
                                 .name(JsonHelper.getSchemaName(responseSchema))
                                 .rootElement(JsonRawSchema.from(rawResponseSchema))
@@ -204,7 +210,7 @@ public class ChatExecutor {
                         .topP(0.9)
                         .maxOutputTokens(config.getMaximumTokens())
                         .toolChoice(ToolChoice.AUTO)
-                        .toolSpecifications(executionContext.getToolFilter().filter(executionContext.getToolService().toolSpecifications()))
+                        .toolSpecifications(toolSpecifications)
                         .responseFormat(ResponseFormat.TEXT)
                         .build();
             }
@@ -217,7 +223,7 @@ public class ChatExecutor {
                     .topP(0.9)
                     .maxOutputTokens(config.getMaximumTokens())
                     .toolChoice(ToolChoice.AUTO)
-                    .toolSpecifications(executionContext.getToolFilter().filter(executionContext.getToolService().toolSpecifications()))
+                    .toolSpecifications(toolSpecifications)
                     .responseFormat(ResponseFormat.TEXT)
                     .build();
         }
@@ -228,7 +234,7 @@ public class ChatExecutor {
                     //.topP(0.9)
                     //.maxOutputTokens(config.getMaximumTokens())
                     .toolChoice(ToolChoice.AUTO)
-                    .toolSpecifications(executionContext.getToolFilter().filter(executionContext.getToolService().toolSpecifications()))
+                    .toolSpecifications(toolSpecifications)
                     .responseFormat(ResponseFormat.TEXT)
                     .build();
         }
@@ -236,9 +242,10 @@ public class ChatExecutor {
 
     private ChatRequestParameters createIntermediateChatRequestParameters(Config config,
                                                                           ChatExecutionContext executionContext,
+                                                                          List<ToolSpecification> toolSpecifications,
                                                                           String rawResponseSchema,
                                                                           JsonNode responseSchema) {
-        return createInitialChatRequestParameters(config,executionContext,rawResponseSchema, responseSchema);
+        return createInitialChatRequestParameters(config,executionContext,toolSpecifications,rawResponseSchema, responseSchema);
     }
 
     private ChatRequestParameters createFinalChatRequestParameters(Config config,
@@ -327,6 +334,7 @@ public class ChatExecutor {
                 .messages(messages)
                 .parameters(createInitialChatRequestParameters(config,
                         executionContext,
+                        toolPolicy.toolSpecifications(),
                         rawResponseSchema,
                         responseSchema))
                 .build();
@@ -425,6 +433,7 @@ public class ChatExecutor {
                     .messages(chatMemory.messages())
                     .parameters(createIntermediateChatRequestParameters(config,
                             executionContext,
+                            toolPolicy.toolSpecifications(),
                             rawResponseSchema,
                             responseSchema))
                     .build();
