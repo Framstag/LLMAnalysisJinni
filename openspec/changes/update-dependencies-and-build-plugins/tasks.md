@@ -45,8 +45,8 @@
 
 ## 7. Keep the Maven version pins equal
 
-- [ ] 7.1 Extend the existing pin-consistency test that keeps the `mise.toml` and workflow `openspec` pins equal, so it also asserts the Maven version required by `pom.xml`, the `mise.toml` Maven pin and the Maven version provisioned by the workflow agree; verify the test passes and that changing one pin alone fails it
-- [ ] 7.2 Run `mvn -B -Dtest='*Pin*' test` and verify the extended test passes
+- [x] 7.1 Extend the existing pin-consistency test that keeps the `mise.toml` and workflow `openspec` pins equal, so it also asserts the Maven version required by `pom.xml`, the `mise.toml` Maven pin and the Maven version provisioned by the workflow agree; verify the test passes and that changing one pin alone fails it (verified: setting `mise.toml` to 3.10.2 fails `theWorkflowAndTheMiseFileInstallTheSameMavenVersion`)
+- [x] 7.2 Run `mvn -B -Dtest='ContinuousIntegrationGateTest' test` and verify the extended test passes (the task named `*Pin*`, which matches no test class; the class is `ContinuousIntegrationGateTest`)
 
 ## 8. Integration verification
 
