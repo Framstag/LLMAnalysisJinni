@@ -108,14 +108,14 @@
         <dependency>
             <groupId>org.cyclonedx</groupId>
             <artifactId>cyclonedx-core-java</artifactId>
-            <version>13.2.0</version>
+            <version>13.5.0</version>
         </dependency>
 
         <!-- Text templating -->
         <dependency>
             <groupId>com.github.jknack</groupId>
             <artifactId>handlebars</artifactId>
-            <version>4.5.5</version>
+            <version>4.6.1</version>
         </dependency>
 
         <!-- Reading/writing YAMLs -->
@@ -142,7 +142,7 @@
         <dependency>
             <groupId>com.networknt</groupId>
             <artifactId>json-schema-validator</artifactId>
-            <version>3.0.7</version>
+            <version>3.0.9</version>
         </dependency>
 
         <!-- Parsing Java code -->
@@ -157,7 +157,7 @@
         <dependency>
             <groupId>de.siegmar</groupId>
             <artifactId>fastcsv</artifactId>
-            <version>4.4.0</version>
+            <version>4.4.1</version>
         </dependency>
 
         <!-- Command line handling -->
@@ -184,7 +184,7 @@
         <dependency>
             <groupId>ch.qos.logback</groupId>
             <artifactId>logback-classic</artifactId>
-            <version>1.6.3</version>
+            <version>1.6.10</version>
         </dependency>
 
         <!-- Unit testing -->
