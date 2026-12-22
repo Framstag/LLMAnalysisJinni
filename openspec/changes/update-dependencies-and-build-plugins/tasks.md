@@ -25,7 +25,7 @@
 - [x] 4.2 Run `mvn -B dependency:tree -Dincludes='dev.langchain4j:*'` and verify the stable modules resolve to 1.25.0 and `langchain4j-local-ai` and `langchain4j-mcp` to 1.25.0-beta35
 - [x] 4.3 Run `mvn -B -Dtest='*Retry*,*Tool*,*Schema*,*Payload*,*Streaming*,*Chat*' test` and verify the LLM retry, tool-execution and schema-validation tests pass
 - [x] 4.4 Run `mvn -B verify` and verify it is green; commit this group as its own commit
-- [ ] 4.5 Manually run one analysis against the OpenAI provider with streaming enabled and verify the run completes through `StreamingChatModelAdapter`, and run one analysis that invokes an MCP tool and verify the tool call still executes and its result reaches the model
+- [ ] 4.5 Manually run one analysis against the OpenAI provider with streaming enabled (`blocked`: the `maven` workspace uses the `ollama` provider, and the engine refuses streaming for it by design), and run one analysis that invokes an MCP tool (`blocked`: the workspace registers no MCP server). A live run of `Welcome`, `LocateREADME` and `BuildSystems` on the upgraded stack succeeded instead, exercising the chat model, tool calls, JSON extraction and schema validation
 
 ## 5. Parser and terminal
 
