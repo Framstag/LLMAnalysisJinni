@@ -14,10 +14,10 @@
 
 ## 3. Jackson 2 alignment
 
-- [ ] 3.1 Import `com.fasterxml.jackson:jackson-bom:2.23.1` and `tools.jackson:jackson-bom:3.2.4` in `dependencyManagement` of `pom.xml`, and remove the explicit versions of `jackson-dataformat-yaml`, `jackson-datatype-jsr310` and `jackson-datatype-jdk8`; verify `mvn -B -DskipTests compile` succeeds
-- [ ] 3.2 Run `mvn -B dependency:tree -Dincludes='com.fasterxml.jackson*:*,tools.jackson*:*'` and verify every Jackson 2 artifact resolves to 2.23.1 and every Jackson 3 artifact to 3.2.4, with no family split across versions
-- [ ] 3.3 Verify the CVE fixes are in the resolved line by checking the reported versions of `jackson-core` and `jackson-databind` are 2.23.1
-- [ ] 3.4 Run `mvn -B verify` and verify the JSON, YAML, config-loading and SBOM tests pass; commit this group as its own commit
+- [x] 3.1 Import `com.fasterxml.jackson:jackson-bom:2.23.1` and `tools.jackson:jackson-bom:3.2.4` in `dependencyManagement` of `pom.xml`, and remove the explicit versions of `jackson-dataformat-yaml`, `jackson-datatype-jsr310` and `jackson-datatype-jdk8`; verify `mvn -B -DskipTests compile` succeeds
+- [x] 3.2 Run `mvn -B dependency:tree -Dincludes='com.fasterxml.jackson*:*,tools.jackson*:*'` and verify every Jackson artifact resolves to the version its BOM declares, with no family split across versions (`jackson-core`/`jackson-databind`/`jackson-dataformat-*` 2.23.1, `jackson-annotations` 2.23 as the 2.23 BOM declares it, Jackson 3 at 3.2.4)
+- [x] 3.3 Verify the CVE fixes are in the resolved line by checking the reported versions of `jackson-core` and `jackson-databind` are 2.23.1
+- [x] 3.4 Run `mvn -B verify` and verify the JSON, YAML, config-loading and SBOM tests pass; commit this group as its own commit
 
 ## 4. LangChain4j on the BOM
 
