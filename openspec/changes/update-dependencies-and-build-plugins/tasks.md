@@ -21,10 +21,10 @@
 
 ## 4. LangChain4j on the BOM
 
-- [ ] 4.1 Import `dev.langchain4j:langchain4j-bom:1.25.0` in `dependencyManagement`, remove the five explicit LangChain4j versions while keeping the five artifact declarations, and remove the now-unused `dev.langchain4j.internal.Utils` import in `ChatExecutor.java`; verify `mvn -B -DskipTests compile` succeeds
-- [ ] 4.2 Run `mvn -B dependency:tree -Dincludes='dev.langchain4j:*'` and verify the stable modules resolve to 1.25.0 and `langchain4j-local-ai` and `langchain4j-mcp` to 1.25.0-beta35
-- [ ] 4.3 Run `mvn -B -Dtest='*Retry*,*Tool*,*Schema*,*Payload*,*Streaming*,*Chat*' test` and verify the LLM retry, tool-execution and schema-validation tests pass
-- [ ] 4.4 Run `mvn -B verify` and verify it is green; commit this group as its own commit
+- [x] 4.1 Import `dev.langchain4j:langchain4j-bom:1.25.0` in `dependencyManagement`, remove the five explicit LangChain4j versions while keeping the five artifact declarations, and remove the now-unused `dev.langchain4j.internal.Utils` import in `ChatExecutor.java`; verify `mvn -B -DskipTests compile` succeeds
+- [x] 4.2 Run `mvn -B dependency:tree -Dincludes='dev.langchain4j:*'` and verify the stable modules resolve to 1.25.0 and `langchain4j-local-ai` and `langchain4j-mcp` to 1.25.0-beta35
+- [x] 4.3 Run `mvn -B -Dtest='*Retry*,*Tool*,*Schema*,*Payload*,*Streaming*,*Chat*' test` and verify the LLM retry, tool-execution and schema-validation tests pass
+- [x] 4.4 Run `mvn -B verify` and verify it is green; commit this group as its own commit
 - [ ] 4.5 Manually run one analysis against the OpenAI provider with streaming enabled and verify the run completes through `StreamingChatModelAdapter`, and run one analysis that invokes an MCP tool and verify the tool call still executes and its result reaches the model
 
 ## 5. Parser and terminal

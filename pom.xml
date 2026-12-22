@@ -87,41 +87,47 @@
                 <type>pom</type>
                 <scope>import</scope>
             </dependency>
+
+            <!-- The LangChain4j BOM pairs the stable modules with the beta modules of the
+                 same release, so the stable and the beta artifacts cannot drift apart and
+                 no version is pinned per artifact below. -->
+            <dependency>
+                <groupId>dev.langchain4j</groupId>
+                <artifactId>langchain4j-bom</artifactId>
+                <version>1.25.0</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
         </dependencies>
     </dependencyManagement>
 
     <dependencies>
-        <!-- General LLM access -->
+        <!-- General LLM access. The versions come from the LangChain4j BOM. -->
         <dependency>
             <groupId>dev.langchain4j</groupId>
             <artifactId>langchain4j</artifactId>
-            <version>1.21.0</version>
         </dependency>
 
         <!-- Access to Ollama LLMs -->
         <dependency>
             <groupId>dev.langchain4j</groupId>
             <artifactId>langchain4j-ollama</artifactId>
-            <version>1.21.0</version>
         </dependency>
 
         <dependency>
             <groupId>dev.langchain4j</groupId>
             <artifactId>langchain4j-open-ai</artifactId>
-            <version>1.21.0</version>  <!-- Use latest -->
         </dependency>
 
         <dependency>
             <groupId>dev.langchain4j</groupId>
             <artifactId>langchain4j-local-ai</artifactId>
-            <version>1.21.0-beta31</version>  <!-- Use latest -->
         </dependency>
 
         <!-- Access to external MCP Servers -->
         <dependency>
             <groupId>dev.langchain4j</groupId>
             <artifactId>langchain4j-mcp</artifactId>
-            <version>1.21.0-beta31</version>
         </dependency>
 
         <!-- Parsing of CycloneDX BOM -->
