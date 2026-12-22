@@ -28,5 +28,5 @@ The build's direct dependencies and build plugins have fallen behind their curre
 - `mise.toml`: the Maven tool is pinned to the version the build requires.
 - `.github/workflows/ci.yml`: the run provisions the declared Maven version instead of the runner's default.
 - `README.md` and `AGENTS.md`: the build sections state the required Maven version.
-- No source file changes are expected: the LangChain4j symbols the project uses, including the streaming error path, were verified present in 1.25.0.
+- JavaParser 3.29 widened `NameExpr.resolve()` from `ResolvedValueDeclaration` to `ResolvedDeclaration`, so `JavaFileParser` adapts its call site: it treats only a resolved value declaration as a type source and skips a resolved type declaration. This is the only source change the update needs.
 - The SBOM unit tests read a checked-in fixture, so a dependency change does not require a test change; `JarSmokeIT` still parses the generated `target/bom.json`.
