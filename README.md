@@ -50,6 +50,8 @@ With the artefact smoke test included (see below), use:
 mvn verify
 ```
 
+The build requires Maven 3.10 or newer; `maven-enforcer-plugin` fails a build on an older Maven and names the version it found. `mise install` provides the required version, and the CI workflow installs the same version rather than using the Maven of the runner image.
+
 The build also produces a self-contained artefact, `target/LLMAnalysisJinni-jar-with-dependencies.jar`, which can be started with `java -jar`. The `verify` phase runs an artefact smoke test against it, because the unit tests run on the full classpath and cannot see that a class only resolved at runtime is missing from the packaged jar. That test checks that the jar writes diagnostics to the console and that XML parsers can be created from it. A run started from the jar that produces no output at all is therefore a packaging defect, not a silent success: check the build, not the model configuration.
 
 The terminal UI needs restricted native access for its terminal implementation. The executable jar declares `Enable-Native-Access: ALL-UNNAMED` in its manifest, which the JDK honours for `java -jar`. When starting the application another way, for example with `mvn exec:java`, pass `--enable-native-access=ALL-UNNAMED` yourself (for example through `MAVEN_OPTS`), otherwise the JVM prints native access warnings and a future JDK will block the terminal implementation.

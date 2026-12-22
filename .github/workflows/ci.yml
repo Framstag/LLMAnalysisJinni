@@ -36,6 +36,16 @@ jobs:
           java-version: '25'
           cache: maven
 
+      # The verification must run with the Maven version the build requires, not with the
+      # version the runner image happens to carry. The version is the one mise.toml pins.
+      - name: Install the Maven the build requires
+        run: |
+          MAVEN_VERSION=3.10.3
+          curl -fsSL -o /tmp/apache-maven.tar.gz \
+            "https://archive.apache.org/dist/maven/maven-3/${MAVEN_VERSION}/binaries/apache-maven-${MAVEN_VERSION}-bin.tar.gz"
+          sudo tar -xzf /tmp/apache-maven.tar.gz -C /opt
+          echo "/opt/apache-maven-${MAVEN_VERSION}/bin" >> "$GITHUB_PATH"
+
       # The same gate a local release uses. Only `verify` reaches the failsafe
       # JarSmokeIT against the packaged uber-jar and the SBOM checks over
       # target/bom.json; a compile-only or unit-test-only step would not.

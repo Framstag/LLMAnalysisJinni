@@ -1,6 +1,10 @@
 [tools]
 java = "openjdk-25"
-maven = "3"
+
+# The Maven version the build requires as its minimum (pom.xml, maven-enforcer-plugin).
+# The continuous integration run provisions the same version, and a test keeps the two equal.
+maven = "3.10.3"
+
 node = "22"
 
 # The validation tool of the OpenSpec specifications. The continuous integration run uses the

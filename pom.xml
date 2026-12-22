@@ -229,7 +229,7 @@
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-enforcer-plugin</artifactId>
-                <version>3.6.3</version>
+                <version>3.7.0</version>
                 <executions>
                     <execution>
                         <id>enforce-maven</id>
@@ -239,7 +239,9 @@
                         <configuration>
                             <rules>
                                 <requireMavenVersion>
-                                    <version>3.6.3</version>
+                                    <!-- A plain version in this rule is the minimum, so a build
+                                         on an older Maven fails instead of silently using it. -->
+                                    <version>3.10.0</version>
                                 </requireMavenVersion>
                             </rules>
                         </configuration>
@@ -363,11 +365,19 @@
                 </executions>
             </plugin>
 
+            <!-- The build runs the tests and the packaged-artefact verification with declared
+                 plugin versions, so the gate does not depend on the versions the installed
+                 Maven maps to the test phases. -->
+            <plugin>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <version>3.7.0</version>
+            </plugin>
+
             <!-- Verify the packaged artefact itself: classes that are only resolved at
                  runtime are invisible to the unit tests, which run on the full classpath. -->
             <plugin>
                 <artifactId>maven-failsafe-plugin</artifactId>
-                <version>3.5.4</version>
+                <version>3.7.0</version>
                 <executions>
                     <execution>
                         <goals>

@@ -36,12 +36,12 @@
 
 ## 6. Maven floor and build plugins
 
-- [ ] 6.1 In `pom.xml`, raise the `maven-enforcer-plugin` `requireMavenVersion` to `3.10.0`, raise `maven-enforcer-plugin` to 3.7.0, raise `maven-failsafe-plugin` to 3.7.0, and declare `maven-surefire-plugin` at 3.7.0; verify `mvn -B -DskipTests compile` succeeds
-- [ ] 6.2 Verify the declared plugin versions are the ones used: run `mvn -B help:effective-pom` and check `maven-surefire-plugin`, `maven-failsafe-plugin` and `maven-enforcer-plugin` report 3.7.0
-- [ ] 6.3 Verify the Maven check fails closed by running `mvn -B -Denforcer.skip=false validate` and confirming the build reports the detected Maven version against the requirement; if the local Maven already suffices, verify the rule by reading the configured version range
-- [ ] 6.4 Pin the Maven tool in `mise.toml` to the exact version 3.10.3 and verify `mise install` resolves Maven and `mvn -v` reports a version satisfying the floor
-- [ ] 6.5 Make `.github/workflows/ci.yml` provision Maven 3.10.3 explicitly instead of using the runner image's Maven, and verify the workflow installs that version and calls the provisioned `mvn`
-- [ ] 6.6 Update the build sections of `README.md` and `AGENTS.md` to state the required Maven version and how it is provisioned; verify no document still states the old minimum or relies on the runner's Maven
+- [x] 6.1 In `pom.xml`, raise the `maven-enforcer-plugin` `requireMavenVersion` to `3.10.0`, raise `maven-enforcer-plugin` to 3.7.0, raise `maven-failsafe-plugin` to 3.7.0, and declare `maven-surefire-plugin` at 3.7.0; verify `mvn -B -DskipTests compile` succeeds
+- [x] 6.2 Verify the declared plugin versions are the ones used: run `mvn -B help:effective-pom` and check `maven-surefire-plugin`, `maven-failsafe-plugin` and `maven-enforcer-plugin` report 3.7.0
+- [x] 6.3 Verify the Maven check fails closed by running `mvn -B -Denforcer.skip=false validate` and confirming the build reports the detected Maven version against the requirement; if the local Maven already suffices, verify the rule by reading the configured version range
+- [x] 6.4 Pin the Maven tool in `mise.toml` to the exact version 3.10.3 and verify `mise install` resolves Maven and `mvn -v` reports a version satisfying the floor
+- [x] 6.5 Make `.github/workflows/ci.yml` provision Maven 3.10.3 explicitly instead of using the runner image's Maven, and verify the workflow installs that version and calls the provisioned `mvn`
+- [x] 6.6 Update the build sections of `README.md` and `AGENTS.md` to state the required Maven version and how it is provisioned; verify no document still states the old minimum or relies on the runner's Maven
 
 ## 7. Keep the Maven version pins equal
 
