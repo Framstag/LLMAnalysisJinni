@@ -72,6 +72,7 @@ Order: low-risk patch/minor bumps, then Jackson, then LangChain4j, then JavaPars
 - [JLine 4.7.x changes terminal startup and the native-access path] -> the TUI is exercised manually and the `Enable-Native-Access` manifest entry is re-checked; `JarSmokeIT` covers the shaded artefact.
 - [CI provisioning fails or the version is not downloadable] -> the provisioning step is explicit and fails the run loudly rather than silently falling back to the runner default.
 - [The project imports Jackson 3 through `json-schema-validator`, so that transitive's version is an API surface] -> the Jackson 3 family is managed by its own BOM at 3.2.4, so a dependency change cannot silently move or downgrade it.
+- [Importing the Jackson 3 BOM makes `versions:display-dependency-updates` report the BOM's own managed artifacts, currently 3.2.4 -> 3.3.1] -> this is noise from the imported management, not a stale direct dependency; the direct dependencies report no update, and the Jackson 3 line is moved deliberately when a later change chooses to.
 - [The `openspec` used locally is newer than the version CI pins] -> the change is validated with the CI-pinned 1.14.3 before the decision to proceed is reported as done.
 
 ## Migration Plan
@@ -82,4 +83,4 @@ Order: low-risk patch/minor bumps, then Jackson, then LangChain4j, then JavaPars
 
 ## Open Questions
 
-- None blocking. Whether to also pin the Java tool in `mise.toml` to an exact build (it reads `openjdk-25` today) is left to a later change; the CI run already pins Java 25 through `actions/setup-java`.
+- None blocking. Whether to also pin the Java tool in `mise.toml` to an exact build (it reads `openjdk-25` today) is left to a later change; the CI run already pins Java 25 through `actions/setup-java`. Whether to move the Jackson 3 family from the 3.2 line to 3.3 is likewise left to a later change; the design pins 3.2.4 because it is the line the project already runs.

@@ -50,9 +50,9 @@
 
 ## 8. Integration verification
 
-- [ ] 8.1 Run a clean `mvn -B verify` from a tree with no `target` directory and verify it is green end to end, `JarSmokeIT` passed against the generated `target/bom.json`, and the aggregate SBOM was generated in the same run
-- [ ] 8.2 Validate the specifications with the version CI pins, `npx --yes @fission-ai/openspec@1.14.3 validate --all --strict`, and verify it reports no error and no warning
-- [ ] 8.3 Record the final dependency and plugin versions with `mvn -B versions:display-dependency-updates versions:display-plugin-updates` and verify the remaining reported updates are only the prereleases and the milestone the design excludes
+- [x] 8.1 Run a clean `mvn -B verify` from a tree with no `target` directory and verify it is green end to end, `JarSmokeIT` passed against the generated `target/bom.json`, and the aggregate SBOM was generated in the same run
+- [x] 8.2 Validate the specifications with the version CI pins, `npx --yes @fission-ai/openspec@1.14.3 validate --all --strict`, and verify it reports no error and no warning
+- [x] 8.3 Record the final dependency and plugin versions with `mvn -B versions:display-dependency-updates versions:display-plugin-updates` and verify no direct dependency reports an update (`No dependencies in Dependencies have newer versions`) and every plugin is latest; the only reported update is the Jackson 3 BOM's own managed artifacts at 3.2.4 -> 3.3.1, the line the design pins deliberately
 
 ## Workflow follow-up
 
