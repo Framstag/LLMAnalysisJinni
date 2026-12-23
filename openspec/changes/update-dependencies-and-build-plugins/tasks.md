@@ -31,7 +31,7 @@
 
 - [x] 5.1 Raise `com.github.javaparser:javaparser-symbol-solver-core` to 3.29.0 and `org.jline:jline-terminal` and `jline-terminal-ffm` to 4.7.1 in `pom.xml`; verify `mvn -B -DskipTests compile` succeeds
 - [x] 5.2 Run the Java parser and metric tests and verify they pass without expectation changes; if an expectation must change, treat it as a parser-behaviour change and stop for a decision
-- [ ] 5.3 Start the TUI and verify it renders and accepts input (needs a human at a terminal; the automated half — no `java.lang.foreign` restricted-method warning and the `Enable-Native-Access` manifest entry — is covered by `JarSmokeIT`)
+- [x] 5.3 Start the TUI and verify it renders and accepts input (confirmed by the user on `workspaces/maven`: the run rendered, and no task executed because all 45 were already successful; `DisplayDecision.decide` chooses the TUI whenever the execution trace is off and stdout is a terminal, so the idle run still painted it. The no-`restricted method`-warning and `Enable-Native-Access` manifest half is covered by `JarSmokeIT`)
 - [x] 5.4 Run `mvn -B verify` and verify it is green, including `JarSmokeIT` and the manifest entry `Enable-Native-Access: ALL-UNNAMED`; commit this group as its own commit
 
 ## 6. Maven floor and build plugins
