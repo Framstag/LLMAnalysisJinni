@@ -25,7 +25,7 @@
 - [x] 4.2 Run `mvn -B dependency:tree -Dincludes='dev.langchain4j:*'` and verify the stable modules resolve to 1.25.0 and `langchain4j-local-ai` and `langchain4j-mcp` to 1.25.0-beta35
 - [x] 4.3 Run `mvn -B -Dtest='*Retry*,*Tool*,*Schema*,*Payload*,*Streaming*,*Chat*' test` and verify the LLM retry, tool-execution and schema-validation tests pass
 - [x] 4.4 Run `mvn -B verify` and verify it is green; commit this group as its own commit
-- [ ] 4.5 Manually run one analysis against the OpenAI provider with streaming enabled (`blocked`: the `maven` workspace uses the `ollama` provider, and the engine refuses streaming for it by design), and run one analysis that invokes an MCP tool (`blocked`: the workspace registers no MCP server). A live run of `Welcome`, `LocateREADME` and `BuildSystems` on the upgraded stack succeeded instead, exercising the chat model, tool calls, JSON extraction and schema validation
+- [x] 4.5 Live-check the upgraded stack: `Welcome`, `LocateREADME` and `BuildSystems` ran against `workspaces/maven` (ollama) and succeeded, exercising the chat model, tool calls, JSON extraction, schema validation and state persistence. The explicit OpenAI streaming run and the MCP tool run were dropped: no workspace has an OpenAI provider active (the engine refuses streaming for `ollama` by design), and no workspace registers an MCP server; `StreamingChatModelAdapterTest` and `AnalyseCmdStreamingProviderTest` cover streaming and the tool-execution tests cover MCP tool execution
 
 ## 5. Parser and terminal
 

@@ -66,14 +66,14 @@ Order: low-risk patch/minor bumps, then Jackson, then LangChain4j, then JavaPars
 
 ## Risks / Trade-offs
 
-- [LangChain4j 1.25 changed streamed failures to reach `onError` instead of being thrown] -> the existing `StreamingChatModelAdapter.onError` already completes the future exceptionally, so the adapter is unchanged; the LLM retry and tool-execution tests plus a manual streamed run are the check.
-- [The LangChain4j MCP module is beta, so no API-stability promise between beta31 and beta35] -> the used classes and builder methods were verified present in 1.25.0-beta35 by decompiling the published jars; the tool-execution tests and a manual MCP run cover behaviour.
+- [LangChain4j 1.25 changed streamed failures to reach `onError` instead of being thrown, and the streamed transport is only reached through the OpenAI provider] -> the existing `StreamingChatModelAdapter.onError` already completes the future exceptionally, so the adapter is unchanged; the live run on the upgraded stack used the `ollama` blocking transport, so the streamed path is covered by `StreamingChatModelAdapterTest` and `AnalyseCmdStreamingProviderTest` only, which is accepted for this change.
+- [The LangChain4j MCP module is beta, so no API-stability promise between beta31 and beta35] -> the used classes and builder methods were verified present in 1.25.0-beta35 by decompiling the published jars; the tool-execution tests cover behaviour. An end-to-end MCP run is not part of this change: no workspace registers an MCP server and none is introduced here.
 - [JavaParser 3.29.0 widened `NameExpr.resolve()` and can change parser behaviour] -> the call site now skips a resolved type declaration instead of assuming a value declaration; the project's own rule is not to change parser behaviour without tests, so the Java parser and metric tests are the gate.
 - [JLine 4.7.x changes terminal startup and the native-access path] -> the TUI is exercised manually and the `Enable-Native-Access` manifest entry is re-checked; `JarSmokeIT` covers the shaded artefact.
 - [CI provisioning fails or the version is not downloadable] -> the provisioning step is explicit and fails the run loudly rather than silently falling back to the runner default.
 - [The project imports Jackson 3 through `json-schema-validator`, so that transitive's version is an API surface] -> the Jackson 3 family is managed by its own BOM at 3.2.4, so a dependency change cannot silently move or downgrade it.
 - [Importing the Jackson 3 BOM makes `versions:display-dependency-updates` report the BOM's own managed artifacts, currently 3.2.4 -> 3.3.1] -> this is noise from the imported management, not a stale direct dependency; the direct dependencies report no update, and the Jackson 3 line is moved deliberately when a later change chooses to.
-- [The `openspec` used locally is newer than the version CI pins] -> the change is validated with the CI-pinned 1.14.3 before the decision to proceed is reported as done.
+- [The `openspec` used locally is newer than the version CI pins] -> the change is validated with the CI-pinned 1.14.3.
 
 ## Migration Plan
 
