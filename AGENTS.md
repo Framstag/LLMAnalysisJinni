@@ -67,7 +67,7 @@ the specifications with the version the CI run uses.
 Stack:
 
 - Java 25
-- Maven 3
+- Maven 3.10 or newer
 - Node 22
 - Pandoc
 
@@ -83,6 +83,8 @@ The aggregate SBOM of the project is generated in the `package` phase. The SBOM 
 The same gate runs in CI. The `CI` workflow (`.github/workflows/ci.yml`) validates the OpenSpec specifications and then runs `mvn -B verify` on every push to `main`, on every pull request, and on demand. It runs the documented gate rather than a reduced substitute, so a run that only compiles or only runs the tests on the full classpath is not accepted as verification. The check is advisory until branch protection on `main` requires it; enabling that is a repository setting, not part of the workflow file.
 
 The specification validation runs the strict mode, so a specification that reports a warning fails the run as well. The version of the validation tool is pinned in `mise.toml` and in the workflow, and a test keeps the two pins equal.
+
+The build requires Maven 3.10 or newer. `maven-enforcer-plugin` fails a build on an older Maven and names the version it found, so a build environment cannot silently fall back to an older Maven. `mise.toml` pins the Maven tool to the version the build requires, and the `CI` workflow installs that same version instead of using the Maven of the runner image; a test keeps the requirement in the build, the pin in `mise.toml` and the version the workflow installs equal.
 
 `mvn verify` also runs the artefact smoke test (`smoke/JarSmokeIT`) against the packaged
 `target/LLMAnalysisJinni-jar-with-dependencies.jar`. It checks that the jar reports

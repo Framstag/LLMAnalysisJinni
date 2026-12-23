@@ -67,74 +67,97 @@
                 <type>pom</type>
                 <scope>import</scope>
             </dependency>
+
+            <!-- One version for every Jackson 2 artifact, and one for every Jackson 3
+                 artifact. The project reaches Jackson 3 (tools.jackson) through
+                 json-schema-validator and imports it directly, so its version is pinned
+                 here as well instead of following that library's declaration. -->
+            <dependency>
+                <groupId>com.fasterxml.jackson</groupId>
+                <artifactId>jackson-bom</artifactId>
+                <version>2.23.1</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+
+            <dependency>
+                <groupId>tools.jackson</groupId>
+                <artifactId>jackson-bom</artifactId>
+                <version>3.2.4</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+
+            <!-- The LangChain4j BOM pairs the stable modules with the beta modules of the
+                 same release, so the stable and the beta artifacts cannot drift apart and
+                 no version is pinned per artifact below. -->
+            <dependency>
+                <groupId>dev.langchain4j</groupId>
+                <artifactId>langchain4j-bom</artifactId>
+                <version>1.25.0</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
         </dependencies>
     </dependencyManagement>
 
     <dependencies>
-        <!-- General LLM access -->
+        <!-- General LLM access. The versions come from the LangChain4j BOM. -->
         <dependency>
             <groupId>dev.langchain4j</groupId>
             <artifactId>langchain4j</artifactId>
-            <version>1.21.0</version>
         </dependency>
 
         <!-- Access to Ollama LLMs -->
         <dependency>
             <groupId>dev.langchain4j</groupId>
             <artifactId>langchain4j-ollama</artifactId>
-            <version>1.21.0</version>
         </dependency>
 
         <dependency>
             <groupId>dev.langchain4j</groupId>
             <artifactId>langchain4j-open-ai</artifactId>
-            <version>1.21.0</version>  <!-- Use latest -->
         </dependency>
 
         <dependency>
             <groupId>dev.langchain4j</groupId>
             <artifactId>langchain4j-local-ai</artifactId>
-            <version>1.21.0-beta31</version>  <!-- Use latest -->
         </dependency>
 
         <!-- Access to external MCP Servers -->
         <dependency>
             <groupId>dev.langchain4j</groupId>
             <artifactId>langchain4j-mcp</artifactId>
-            <version>1.21.0-beta31</version>
         </dependency>
 
         <!-- Parsing of CycloneDX BOM -->
         <dependency>
             <groupId>org.cyclonedx</groupId>
             <artifactId>cyclonedx-core-java</artifactId>
-            <version>13.2.0</version>
+            <version>13.5.0</version>
         </dependency>
 
         <!-- Text templating -->
         <dependency>
             <groupId>com.github.jknack</groupId>
             <artifactId>handlebars</artifactId>
-            <version>4.5.5</version>
+            <version>4.6.1</version>
         </dependency>
 
         <!-- Reading/writing YAMLs -->
         <dependency>
             <groupId>com.fasterxml.jackson.dataformat</groupId>
             <artifactId>jackson-dataformat-yaml</artifactId>
-            <version>2.22.2</version>
         </dependency>
 
         <dependency>
             <groupId>com.fasterxml.jackson.datatype</groupId>
             <artifactId>jackson-datatype-jsr310</artifactId>
-            <version>2.22.2</version>
         </dependency>
 
         <dependency>
             <groupId>com.fasterxml.jackson.datatype</groupId>
             <artifactId>jackson-datatype-jdk8</artifactId>
-            <version>2.22.2</version>
         </dependency>
 
         <!-- JSON Schema validation -->
@@ -142,7 +165,7 @@
         <dependency>
             <groupId>com.networknt</groupId>
             <artifactId>json-schema-validator</artifactId>
-            <version>3.0.7</version>
+            <version>3.0.9</version>
         </dependency>
 
         <!-- Parsing Java code -->
@@ -150,14 +173,14 @@
         <dependency>
             <groupId>com.github.javaparser</groupId>
             <artifactId>javaparser-symbol-solver-core</artifactId>
-            <version>3.28.2</version>
+            <version>3.29.0</version>
         </dependency>
 
         <!-- Reading and *writing* CSV files -->
         <dependency>
             <groupId>de.siegmar</groupId>
             <artifactId>fastcsv</artifactId>
-            <version>4.4.0</version>
+            <version>4.4.1</version>
         </dependency>
 
         <!-- Command line handling -->
@@ -171,20 +194,20 @@
         <dependency>
             <groupId>org.jline</groupId>
             <artifactId>jline-terminal</artifactId>
-            <version>4.4.3</version>
+            <version>4.7.1</version>
         </dependency>
 
         <dependency>
             <groupId>org.jline</groupId>
             <artifactId>jline-terminal-ffm</artifactId>
-            <version>4.4.3</version>
+            <version>4.7.1</version>
         </dependency>
 
         <!-- Logging -->
         <dependency>
             <groupId>ch.qos.logback</groupId>
             <artifactId>logback-classic</artifactId>
-            <version>1.6.3</version>
+            <version>1.6.10</version>
         </dependency>
 
         <!-- Unit testing -->
@@ -206,7 +229,7 @@
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-enforcer-plugin</artifactId>
-                <version>3.6.3</version>
+                <version>3.7.0</version>
                 <executions>
                     <execution>
                         <id>enforce-maven</id>
@@ -216,7 +239,9 @@
                         <configuration>
                             <rules>
                                 <requireMavenVersion>
-                                    <version>3.6.3</version>
+                                    <!-- A plain version in this rule is the minimum, so a build
+                                         on an older Maven fails instead of silently using it. -->
+                                    <version>3.10.0</version>
                                 </requireMavenVersion>
                             </rules>
                         </configuration>
@@ -340,11 +365,19 @@
                 </executions>
             </plugin>
 
+            <!-- The build runs the tests and the packaged-artefact verification with declared
+                 plugin versions, so the gate does not depend on the versions the installed
+                 Maven maps to the test phases. -->
+            <plugin>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <version>3.7.0</version>
+            </plugin>
+
             <!-- Verify the packaged artefact itself: classes that are only resolved at
                  runtime are invisible to the unit tests, which run on the full classpath. -->
             <plugin>
                 <artifactId>maven-failsafe-plugin</artifactId>
-                <version>3.5.4</version>
+                <version>3.7.0</version>
                 <executions>
                     <execution>
                         <goals>

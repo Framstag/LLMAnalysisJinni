@@ -336,9 +336,13 @@ public class JavaFileParser {
 
         cu.findAll(NameExpr.class).forEach(nameExpr -> {
             try {
-                ResolvedValueDeclaration resolved = nameExpr.resolve();
-                if (resolved.getType().isReferenceType()) {
-                    imports.add(resolved.getType().asReferenceType().getQualifiedName());
+                // JavaParser 3.29 widened NameExpr.resolve() from ResolvedValueDeclaration to
+                // ResolvedDeclaration, because a name in expression position can also name a
+                // type. Only a value declaration has a type to add, so the others are skipped.
+                var resolved = nameExpr.resolve();
+                if (resolved instanceof ResolvedValueDeclaration valueDeclaration
+                        && valueDeclaration.getType().isReferenceType()) {
+                    imports.add(valueDeclaration.getType().asReferenceType().getQualifiedName());
                 }
             } catch (UnsolvedSymbolException ignored) {
             }
